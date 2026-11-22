@@ -8,14 +8,21 @@ final class NavigationTests: XCTestCase {
         app.tabBars.buttons["Settings"].tap()
         XCTAssertTrue(app.secureTextFields["Client API key"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["Test & save connection"].isEnabled)
+        capture(app, name: "Bommenkop-native-iPhone-settings")
         app.tabBars.buttons["Console"].tap()
         XCTAssertTrue(app.buttons["Open hosting console"].waitForExistence(timeout: 5))
+        capture(app, name: "Bommenkop-native-iPhone-console")
         app.tabBars.buttons["Mods"].tap()
         XCTAssertTrue(app.segmentedControls.buttons["Published pack"].waitForExistence(timeout: 5))
+        capture(app, name: "Bommenkop-native-iPhone-modpack")
         app.tabBars.buttons["Realm"].tap()
         XCTAssertTrue(app.buttons["Open hosting panel"].waitForExistence(timeout: 5))
+        capture(app, name: "Bommenkop-native-iPhone-overview")
+    }
+
+    private func capture(_ app: XCUIApplication, name: String) {
         let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = "Bommenkop-native-iPhone-overview"
+        shot.name = name
         shot.lifetime = .keepAlways
         add(shot)
     }

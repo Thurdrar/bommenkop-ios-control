@@ -48,6 +48,7 @@ jobs:
             Build/artifacts/*.ipa
             Build/artifacts/SHA256SUMS.txt
             Build/artifacts/INSTALLATION.txt
+            Build/artifacts/*.verification.json
           if-no-files-found: error
           retention-days: 14
       - name: Save native test evidence
