@@ -1,0 +1,22 @@
+import XCTest
+
+final class NavigationTests: XCTestCase {
+    func testOwnerCanFindServerPanelAndKeyConnectionWithoutChangingServer() {
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Bommenkop"].waitForExistence(timeout: 15))
+        app.tabBars.buttons["Settings"].tap()
+        XCTAssertTrue(app.secureTextFields["Client API key"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Test & save connection"].isEnabled)
+        app.tabBars.buttons["Console"].tap()
+        XCTAssertTrue(app.buttons["Open hosting console"].waitForExistence(timeout: 5))
+        app.tabBars.buttons["Mods"].tap()
+        XCTAssertTrue(app.segmentedControls.buttons["Published pack"].waitForExistence(timeout: 5))
+        app.tabBars.buttons["Realm"].tap()
+        XCTAssertTrue(app.buttons["Open hosting panel"].waitForExistence(timeout: 5))
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "Bommenkop-native-iPhone-overview"
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+}

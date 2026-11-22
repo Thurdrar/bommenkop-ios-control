@@ -1,0 +1,60 @@
+name: Native iPhone build
+on:
+  push:
+    branches: [main, 'codex/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install project generator
+        run: brew install xcodegen
+      - name: Test core and build native iPhone archive
+        run: bash Build/build-macos.sh
+      - name: Find a simulator
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess
+          devices = json.loads(subprocess.check_output(['xcrun','simctl','list','devices','available','-j']))['devices']
+          phones = [d for runtime, group in devices.items() if 'iOS' in runtime for d in group if d['name'].startswith('iPhone')]
+          if not phones:
+              raise SystemExit('No iPhone simulator available')
+          with open(os.environ['GITHUB_ENV'], 'a') as out:
+              out.write('IOS_SIMULATOR=' + phones[0]['udid'] + '\n')
+          PY
+      - name: Test native navigation
+        run: |
+          xcodebuild -project BommenkopControl.xcodeproj -scheme BommenkopControl \
+            -destination "platform=iOS Simulator,id=$IOS_SIMULATOR" \
+            -resultBundlePath Build/artifacts/NativeNavigation.xcresult \
+            test CODE_SIGNING_ALLOWED=NO
+      - name: Save compiled app only
+        uses: actions/upload-artifact@v7
+        with:
+          name: Bommenkop-Control-1.0.0-unsigned
+          path: |
+            Build/artifacts/*.ipa
+            Build/artifacts/SHA256SUMS.txt
+            Build/artifacts/INSTALLATION.txt
+          if-no-files-found: error
+          retention-days: 14
+      - name: Save native test evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: Native-navigation-test-results
+          path: Build/artifacts/NativeNavigation.xcresult
+          if-no-files-found: ignore
+          retention-days: 7

@@ -1,0 +1,14 @@
+.build/
+DerivedData/
+Build/artifacts/
+*.xcarchive/
+*.ipa
+*.p12
+*.mobileprovision
+*.p8
+*.cer
+*.entitlements
+xcuserdata/
+.DS_Store
+*.xcresult/
+BommenkopControl.xcodeproj/

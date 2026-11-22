@@ -1,0 +1,54 @@
+name: BommenkopControl
+options:
+  bundleIdPrefix: com.arcanoxis.bommenkop
+  deploymentTarget:
+    iOS: "16.0"
+  xcodeVersion: "16.0"
+  createIntermediateGroups: true
+packages:
+  BommenkopCore:
+    path: BommenkopCore
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+targets:
+  BommenkopControl:
+    type: application
+    platform: iOS
+    sources:
+      - path: BommenkopControl
+    dependencies:
+      - package: BommenkopCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.arcanoxis.bommenkop.control
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: BommenkopControl/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Automatic
+        SUPPORTS_MACCATALYST: NO
+        SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
+        SWIFT_EMIT_LOC_STRINGS: YES
+  BommenkopControlUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: BommenkopControlUITests
+    dependencies:
+      - target: BommenkopControl
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.arcanoxis.bommenkop.control.uitests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  BommenkopControl:
+    build:
+      targets:
+        BommenkopControl: all
+    test:
+      targets:
+        - BommenkopControlUITests
