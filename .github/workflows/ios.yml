@@ -43,7 +43,7 @@ jobs:
       - name: Save compiled app only
         uses: actions/upload-artifact@v7
         with:
-          name: Bommenkop-Control-1.0.0-unsigned
+          name: Bommenkop-Control-1.0.1-unsigned
           path: |
             Build/artifacts/*.ipa
             Build/artifacts/SHA256SUMS.txt

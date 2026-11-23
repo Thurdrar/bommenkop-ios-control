@@ -22,11 +22,11 @@ stage="$(mktemp -d)"
 trap 'rm -rf "$stage"' EXIT
 mkdir -p "$stage/Payload"
 ditto "$app" "$stage/Payload/BommenkopControl.app"
-(cd "$stage" && /usr/bin/zip -qry "$artifacts/Bommenkop-Control-1.0.0-unsigned.ipa" Payload)
-python3 Build/verify-ipa.py "$artifacts/Bommenkop-Control-1.0.0-unsigned.ipa"
-shasum -a 256 "$artifacts/Bommenkop-Control-1.0.0-unsigned.ipa" > "$artifacts/SHA256SUMS.txt"
+(cd "$stage" && /usr/bin/zip -qry "$artifacts/Bommenkop-Control-1.0.1-unsigned.ipa" Payload)
+python3 Build/verify-ipa.py "$artifacts/Bommenkop-Control-1.0.1-unsigned.ipa"
+shasum -a 256 "$artifacts/Bommenkop-Control-1.0.1-unsigned.ipa" > "$artifacts/SHA256SUMS.txt"
 cat > "$artifacts/INSTALLATION.txt" <<'NOTICE'
-Bommenkop Control 1.0.0 — native iPhone app (iOS 16+).
+Bommenkop Control 1.0.1 — native iPhone app (iOS 16+).
 This IPA is UNSIGNED. It must be signed for your iPhone before installation.
 It cannot be installed by tapping Trust alone.
 No website password, API key, private signing material or source project is included.

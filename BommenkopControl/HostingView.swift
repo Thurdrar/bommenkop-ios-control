@@ -13,7 +13,7 @@ final class HostingSession: NSObject, ObservableObject, WKNavigationDelegate, WK
     override init() {
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .default()
-        configuration.applicationNameForUserAgent = "BommenkopControl/1.0"
+        configuration.applicationNameForUserAgent = "BommenkopControl/1.0.1"
         webView = WKWebView(frame: .zero, configuration: configuration)
         super.init()
         webView.navigationDelegate = self
@@ -55,8 +55,10 @@ final class HostingSession: NSObject, ObservableObject, WKNavigationDelegate, WK
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         guard let url = action.request.url else { decisionHandler(.cancel); return }
-        // Keep the signed-in panel in its own first-party browser session.
-        if Realm.isHostingPage(url) || url.absoluteString == "about:blank" {
+        // Keep the panel first-party while allowing its embedded reCAPTCHA challenge.
+        if Realm.allowsHostingNavigation(to: url,
+                                         isMainFrame: action.targetFrame?.isMainFrame != false,
+                                         currentPage: webView.url) {
             decisionHandler(.allow)
         } else {
             decisionHandler(.cancel)

@@ -25,6 +25,19 @@ public enum Realm {
             && url.user == nil && url.password == nil && (url.port == nil || url.port == 443)
     }
 
+    public static func allowsHostingNavigation(to url: URL, isMainFrame: Bool, currentPage: URL?) -> Bool {
+        if isHostingPage(url) || url.absoluteString == "about:blank" { return true }
+        // reCAPTCHA runs in Google-owned child frames, not the panel's origin.
+        // Only those frames may leave the hosting origin; the main page stays restricted.
+        guard !isMainFrame, let currentPage, isHostingPage(currentPage),
+              url.scheme == "https", url.user == nil, url.password == nil,
+              url.port == nil || url.port == 443,
+              let host = url.host?.lowercased(),
+              ["www.google.com", "recaptcha.google.com", "www.recaptcha.net", "recaptcha.net"].contains(host)
+        else { return false }
+        return url.path.hasPrefix("/recaptcha/")
+    }
+
     public static func isConsoleSocket(_ url: URL) -> Bool {
         guard url.scheme == "wss", let host = url.host?.lowercased(),
               url.user == nil, url.password == nil,

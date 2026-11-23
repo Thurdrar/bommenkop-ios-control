@@ -10,7 +10,9 @@ The mod catalogue is discovery, not a mobile deployment engine. It shows matchin
 
 ## Build on a Mac
 
-Install Xcode and XcodeGen (`brew install xcodegen`), then run `bash Build/build-macos.sh`. It runs the core tests, generates the Xcode project and builds a native arm64 device archive plus `Build/artifacts/Bommenkop-Control-1.0.0-unsigned.ipa`. The private GitHub workflow also runs the native navigation UI test. It grants only read access to repository content and uploads only the compiled IPA, checksum and installation notice to its app artifact. UI test evidence is a separate private artifact.
+Version 1.0.1 fixes hosting login: embedded Google reCAPTCHA frames can load while top-level navigation remains restricted to the hosting site. Native server controls still use a Client API key; the Panel tab uses the normal website login.
+
+Install Xcode and XcodeGen (`brew install xcodegen`), then run `bash Build/build-macos.sh`. It runs the core tests, generates the Xcode project and builds a native arm64 device archive plus `Build/artifacts/Bommenkop-Control-1.0.1-unsigned.ipa`. The private GitHub workflow also runs the native navigation UI test. It grants only read access to repository content and uploads only the compiled IPA, checksum and installation notice to its app artifact. UI test evidence is a separate private artifact.
 
 ## Signing and installation
 
