@@ -126,6 +126,7 @@ public final class CloudAPI: @unchecked Sendable {
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = body; request.timeoutInterval = 40
+        if body != nil { request.setValue(UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased(), forHTTPHeaderField: "Idempotency-Key") }
         let (data, response) = try await transport.send(request)
         guard data.count <= 16 * 1024 * 1024 else { throw ControlError.tooLarge }
         guard response.mimeType == "application/json" else { throw ControlError.invalidResponse }
@@ -137,4 +138,3 @@ public final class CloudAPI: @unchecked Sendable {
         return try JSONDecoder().decode(T.self, from: data)
     }
 }
-

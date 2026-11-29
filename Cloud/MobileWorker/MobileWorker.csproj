@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Bommenkop.Worker</AssemblyName>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <PublishAot>true</PublishAot>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Tomlyn" Version="2.11.1" />
+    <Compile Include="../Core/Release.cs" Link="Shared/Release.cs" />
+    <Compile Include="../Core/PackInstaller.cs" Link="Shared/PackInstaller.cs" />
+    <Compile Include="../Core/LauncherUpdate.cs" Link="Shared/LauncherUpdate.cs" />
+    <Compile Include="../Core/LauncherPackage.cs" Link="Shared/LauncherPackage.cs" />
+    <Compile Include="../Publisher/ManagedServer.cs" Link="Shared/ManagedServer.cs" />
+    <Compile Include="../Publisher/ModWorkspace.cs" Link="Shared/ModWorkspace.cs" />
+    <Compile Include="../Publisher/OnlineUpdates.cs" Link="Shared/OnlineUpdates.cs" />
+    <Compile Include="../Publisher/ModDiscovery.cs" Link="Shared/ModDiscovery.cs" />
+    <Compile Include="../Publisher/JarRequirements.cs" Link="Shared/JarRequirements.cs" />
+    <Compile Include="../Publisher/JarTomlContext.cs" Link="Shared/JarTomlContext.cs" />
+    <Compile Include="../Publisher/CompatibilityReview.cs" Link="Shared/CompatibilityReview.cs" />
+    <Compile Include="../Publisher/ModrinthDownload.cs" Link="Shared/ModrinthDownload.cs" />
+    <Compile Include="../Publisher/DeploymentPlan.cs" Link="Shared/DeploymentPlan.cs" />
+    <Compile Include="../Publisher/DeploymentRunner.cs" Link="Shared/DeploymentRunner.cs" />
+    <Compile Include="../Publisher/ServerRequirements.cs" Link="Shared/ServerRequirements.cs" />
+  </ItemGroup>
+</Project>
