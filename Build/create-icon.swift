@@ -3,10 +3,11 @@ import Foundation
 
 // Original opaque vector artwork; no secrets or external image dependencies.
 let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 1024, pixelsHigh: 1024,
-    bitsPerSample: 8, samplesPerPixel: 3, hasAlpha: false, isPlanar: false,
+    bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
     colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
 NSGraphicsContext.saveGraphicsState()
-NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
+guard let drawingContext = NSGraphicsContext(bitmapImageRep: bitmap) else { fatalError("Icon drawing context unavailable") }
+NSGraphicsContext.current = drawingContext
 NSGraphicsContext.current?.imageInterpolation = .high
 func color(_ hex: UInt32, _ alpha: CGFloat = 1) -> NSColor {
     NSColor(srgbRed: CGFloat((hex >> 16) & 255) / 255,
@@ -84,5 +85,13 @@ for points in traces {
 fill(path([(722,210),(731,235),(756,244),(731,253),(722,278),(713,253),(688,244),(713,235)]), 0xEDFAFF, 0.95)
 NSGraphicsContext.restoreGraphicsState()
 let destination = URL(fileURLWithPath: "BommenkopControl/Assets.xcassets/AppIcon.appiconset/AppIcon.png")
-try bitmap.representation(using: .png, properties: [:])!.write(to: destination)
+guard let center = bitmap.colorAt(x: 512, y: 512), center.redComponent + center.greenComponent + center.blueComponent > 0.5 else {
+    fatalError("Icon rendering produced an empty image")
+}
+let rgb = CGContext(data: nil, width: 1024, height: 1024, bitsPerComponent: 8, bytesPerRow: 4096,
+    space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+rgb.draw(bitmap.cgImage!, in: CGRect(x: 0, y: 0, width: 1024, height: 1024))
+let opaque = NSBitmapImageRep(cgImage: rgb.makeImage()!)
+try opaque.representation(using: .png, properties: [:])!.write(to: destination)
 print("Bommenkop crystal B icon generated - opaque 1024 x 1024")
+
