@@ -31,6 +31,8 @@ internal static class WorkerChecks
         var scan = new CloudScan(10,"1.0.10",DateTimeOffset.UtcNow,[],[]);
         var state = new CloudState(new string('a',32),"complete","Finished",DateTimeOffset.UtcNow,scan);
         Check(RoundTrip(state).Result is JsonElement,"native job status serializes typed results without reflection");
+        Check(RoundTrip(new CloudDeploymentResult(11,"1.0.11",DateTimeOffset.UtcNow,[],[],"Published")).ReleaseId == 11,
+            "native deployment completion returns the refreshed player release");
         Check(RoundTrip(new CloudRequest("prepare",["AbCd1234:EfGh5678"])).Selections!.Length == 1,"native request round trip");
         Check(JsonSerializer.Serialize(new ServerPowerRequest("stop")).Contains("\"signal\":\"stop\""),"native server control payload keeps exact API shape");
         Check(JsonSerializer.Serialize(new ModrinthUpdateLookup([],"sha1",["neoforge"],[Pack.Minecraft],["release"])).Contains("\"game_versions\""),"native Modrinth compatibility facets keep exact API shape");

@@ -16,6 +16,8 @@ internal sealed record CloudPlan(string PlanId, string Digest, string ReleaseVer
 internal sealed record CloudState(string Id, string State, string Phase, DateTimeOffset UpdatedAt,
     object? Result = null, string? Error = null);
 internal sealed record RecoveryMessage(string Message);
+internal sealed record CloudDeploymentResult(long? ReleaseId, string? ReleaseVersion, DateTimeOffset? CheckedAt,
+    CloudMod[]? Mods, string[]? Notices, string Message);
 
 internal static class Program
 {
@@ -50,8 +52,20 @@ internal static class Program
                 case "prepare": result = await Prepare(request, releases, server, progress, timeout.Token); break;
                 case "deploy":
                     DeploymentPlan plan = LoadPlan(request);
-                    result = await DeploymentRunner.RunAsync(plan, server, releases.LatestAsync,
+                    DeploymentOutcome outcome = await DeploymentRunner.RunAsync(plan, server, releases.LatestAsync,
                         (release, previous, token) => releases.PublishAsync(release, connection.PublishingKey, previous, token), progress, timeout.Token);
+                    try
+                    {
+                        CloudScan fresh = await Scan(releases, progress, timeout.Token);
+                        result = new CloudDeploymentResult(fresh.ReleaseId, fresh.ReleaseVersion, fresh.CheckedAt, fresh.Mods, fresh.Notices, outcome.Message);
+                    }
+                    catch (Exception)
+                    {
+                        // Publication is already committed. A later read-only scan failure
+                        // must not misreport the completed deployment as failed.
+                        result = new CloudDeploymentResult(null, null, null, null, null,
+                            outcome.Message + " Refresh the mod scan to check remaining updates.");
+                    }
                     break;
                 case "recover":
                     result = (object?)await DeploymentRunner.RecoverAsync(server, releases.LatestAsync, progress, timeout.Token)

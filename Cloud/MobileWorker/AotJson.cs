@@ -40,6 +40,7 @@ internal static class AotJsonContent
 [JsonSerializable(typeof(CloudScan))]
 [JsonSerializable(typeof(CloudPlan))]
 [JsonSerializable(typeof(RecoveryMessage))]
+[JsonSerializable(typeof(CloudDeploymentResult))]
 [JsonSerializable(typeof(SavedScan))]
 [JsonSerializable(typeof(DeploymentPlan))]
 [JsonSerializable(typeof(DeploymentJournal))]
