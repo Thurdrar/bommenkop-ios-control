@@ -11,6 +11,7 @@ public enum Realm {
     public static let releases = URL(string: "https://arcanoxis.com/bommenkop/api-v2.php")!
     public static let downloads = URL(string: "https://arcanoxis.com/bommenkop/")!
     public static let apiCredentials = URL(string: "https://game.koopjeserver.nl/account/api")!
+    public static let control = URL(string: "https://arcanoxis.com/bommenkop/control.php")!
 
     public static func panelURL(section: String) -> URL {
         switch section {

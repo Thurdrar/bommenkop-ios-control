@@ -19,8 +19,8 @@ struct RootView: View {
         TabView(selection: $store.tab) {
             NavigationStack { DashboardView() }
                 .tabItem { Label("Realm", systemImage: "hexagon.fill") }.tag(AppTab.overview)
-            NavigationStack { ModsView() }
-                .tabItem { Label("Mods", systemImage: "shippingbox") }.tag(AppTab.mods)
+            NavigationStack { UpdatesView() }
+                .tabItem { Label("Updates", systemImage: "arrow.triangle.2.circlepath") }.tag(AppTab.mods)
             NavigationStack { ConsoleView() }
                 .tabItem { Label("Console", systemImage: "terminal") }.tag(AppTab.console)
             NavigationStack { HostingView(session: store.hosting) }
@@ -30,7 +30,10 @@ struct RootView: View {
         }
         .toolbarBackground(Palette.surface, for: .tabBar)
         .toolbarBackground(.visible, for: .tabBar)
-        .task { await store.refreshPack() }
+        .task { await store.importPendingConnection(); await store.refreshPack() }
+        .onChange(of: phase) { value in
+            if value == .active { Task { await store.importPendingConnection() } }
+        }
         .task(id: "\(phase == .active)-\(store.connectionRevision)") {
             guard phase == .active else { return }
             while !Task.isCancelled {

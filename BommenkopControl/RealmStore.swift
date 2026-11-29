@@ -16,13 +16,19 @@ final class RealmStore: ObservableObject {
     @Published private(set) var changingPower = false
     @Published var notice: String?
     @Published var connectionRevision = 0
+    @Published private(set) var cloudConnected = false
+    private var publishingKey: String?
+    private var importingConnection = false
     let api = RealmAPI()
     let hosting = HostingSession()
     private var key: String?
 
     init() {
         do {
-            key = try KeychainStore.read()
+            let owner = try KeychainStore.readOwner()
+            if let owner { key = owner.hostingKey } else { key = try KeychainStore.read() }
+            publishingKey = owner?.publishingKey
+            cloudConnected = publishingKey != nil
             connected = key != nil
         } catch { notice = error.localizedDescription }
     }
@@ -30,6 +36,34 @@ final class RealmStore: ObservableObject {
     func currentKey() throws -> String {
         guard let key else { throw ControlError.missingKey }
         return key
+    }
+
+    func currentPublishingKey() throws -> String {
+        guard let publishingKey else { throw ControlError.missingKey }
+        return publishingKey
+    }
+
+    func importPendingConnection() async {
+        guard !importingConnection else { return }
+        importingConnection = true
+        defer { importingConnection = false }
+        guard let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
+        let path = documents.appendingPathComponent("Bommenkop-connection.json")
+        guard FileManager.default.fileExists(atPath: path.path) else { return }
+        do {
+            let file = try FileHandle(forReadingFrom: path)
+            defer { try? file.close() }
+            let candidate = try OwnerConnection.decode(file.read(upToCount: 8193) ?? Data())
+            let result = try await api.resources(key: candidate.hostingKey)
+            let health = try await CloudAPI().health(key: candidate.publishingKey)
+            guard health.ready else { throw CloudFailure.service("The cloud updater is still being configured.") }
+            try KeychainStore.saveOwner(candidate)
+            try FileManager.default.removeItem(at: path)
+            key = candidate.hostingKey; publishingKey = candidate.publishingKey
+            connected = true; cloudConnected = true; resources = result
+            lastReading = Date(); statusError = nil; connectionRevision += 1
+            notice = "Your iPhone is securely connected. Server controls and cloud updates are ready."
+        } catch { notice = "Connection setup: " + error.localizedDescription }
     }
 
     func connect(_ candidate: String) async throws {
@@ -47,8 +81,10 @@ final class RealmStore: ObservableObject {
 
     func disconnect() throws {
         try KeychainStore.delete()
+        try KeychainStore.deleteOwner()
         key = nil
         connected = false
+        publishingKey = nil; cloudConnected = false
         resources = nil
         lastReading = nil
         statusError = nil

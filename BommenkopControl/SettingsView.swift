@@ -25,6 +25,15 @@ struct SettingsView: View {
                             .font(.caption.monospaced()).foregroundStyle(Palette.muted).padding(.top, 8)
                     }
                     RealmCard {
+                        SectionEyebrow(text: "Cloud forge connection")
+                        Label(store.cloudConnected ? "Securely paired" : "Waiting for owner setup",
+                              systemImage: store.cloudConnected ? "checkmark.shield.fill" : "link")
+                            .font(.headline).foregroundStyle(Palette.cyan).padding(.top, 8)
+                        Text("Your server and publishing credentials stay in this iPhone’s Keychain. Cloud jobs run on your STRATO webspace while your PC is off.")
+                            .font(.subheadline).foregroundStyle(Palette.muted).padding(.top, 5)
+                        Button("Open cloud updates") { store.tab = .mods }.buttonStyle(.bordered).padding(.top, 8)
+                    }
+                    RealmCard {
                         SectionEyebrow(text: "Native server connection")
                         Text(store.connected ? "Hosting key connected" : "Connect your server").font(.title3.bold()).padding(.top, 6)
                         Text("Use a Client API key from your hosting account. This enables native status, power controls and the live console.")
