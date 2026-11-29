@@ -81,6 +81,7 @@ public enum CloudFailure: Error, LocalizedError {
     public var errorDescription: String? { if case .service(let message) = self { return message }; return nil }
 }
 public final class CloudAPI: @unchecked Sendable {
+    private struct Failure: Decodable { let error: String }
     private let transport: HTTPTransport
     public init(transport: HTTPTransport = SecureTransport.shared) { self.transport = transport }
     public static func validateKey(_ key: String) throws {
@@ -130,10 +131,10 @@ public final class CloudAPI: @unchecked Sendable {
         guard response.mimeType == "application/json" else { throw ControlError.invalidResponse }
         guard (200...299).contains(response.statusCode) else {
             if response.statusCode == 401 { throw ControlError.unauthorized }
-            struct Failure: Decodable { let error: String }
             if let value = try? JSONDecoder().decode(Failure.self, from: data) { throw CloudFailure.service(value.error) }
             throw ControlError.response(response.statusCode)
         }
         return try JSONDecoder().decode(T.self, from: data)
     }
 }
+
