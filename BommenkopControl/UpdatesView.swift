@@ -24,7 +24,7 @@ final class CloudSession: ObservableObject {
             if let job, !job.finished { try await watch(job.id, key: key) }
             else if let job, job.state == "complete" { apply(job.result) }
         } catch is CancellationError { }
-        catch { error = error.localizedDescription }
+        catch { self.error = error.localizedDescription }
     }
     func run(_ action: String, key: String, selections: [String] = []) async {
         guard !busy else { return }
@@ -39,7 +39,7 @@ final class CloudSession: ObservableObject {
             recoveryNeeded = health.recoveryNeeded
             if action == "scan" { scan = health.lastScan ?? scan }
         } catch is CancellationError { }
-        catch { error = error.localizedDescription }
+        catch { self.error = error.localizedDescription }
     }
     private func watch(_ id: String, key: String) async throws {
         while !Task.isCancelled {
