@@ -51,7 +51,7 @@ internal sealed class OnlineUpdates : IDisposable
         progress.Report("Identifying exact mod files on Modrinth…");
         try
         {
-            string[] hashes = inventory.Select(m => m.Sha1).ToArray();
+            string[] hashes = inventory.Where(m => m.PublishedFile?.Provider != "bommenkop").Select(m => m.Sha1).ToArray();
             installed = await PostAsync<Dictionary<string, MrVersion>>("https://api.modrinth.com/v2/version_files",
                 new ModrinthHashLookup(hashes, "sha1"), token);
             latest = await PostAsync<Dictionary<string, MrVersion>>("https://api.modrinth.com/v2/version_files/update",
@@ -74,6 +74,9 @@ internal sealed class OnlineUpdates : IDisposable
         await Parallel.ForEachAsync(inventory, new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = token }, async (mod, cancel) =>
         {
             ModUpdate? row = null;
+            if (mod.PublishedFile?.Provider == "bommenkop")
+                row = new(mod, "Current", mod.PublishedFile.SourceVersion ?? mod.Version, mod.PublishedFile.SourceVersion ?? mod.Version,
+                    "Bommenkop", "First-party mod distributed with the signed Bommenkop launcher release.", null);
             if (installed.TryGetValue(mod.Sha1, out MrVersion? old))
             {
                 if (latest.TryGetValue(mod.Sha1, out MrVersion? next) && Compatible(next))

@@ -30,7 +30,7 @@ public sealed class PackInstaller(string gameRoot) : IDisposable
         EnsureRegularDirectory(saved);
         if (!Directory.Exists(mods) && Directory.Exists(saved)) Directory.Move(saved, mods);
 
-        List<ModFile> required = published.Release.Mods;
+        List<ModFile> required = Pack.Files(published.Release);
         progress.Report(new InstallProgress(0, required.Count, "Checking installed mods"));
         var matching = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (ModFile mod in required)

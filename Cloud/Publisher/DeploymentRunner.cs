@@ -135,7 +135,7 @@ internal static class DeploymentRunner
     private static async Task VerifyWorkspaceAsync(DeploymentPlan plan, CancellationToken token)
     {
         Release scanned = await ModWorkspace.ScanAsync(plan.Workspace, plan.After.Version, "", token);
-        if (!scanned.Mods.OrderBy(Pack.ProjectKey).SequenceEqual(plan.Before.Release.Mods.OrderBy(Pack.ProjectKey)))
+        if (!Pack.Files(scanned).OrderBy(Pack.ProjectKey).SequenceEqual(Pack.Files(plan.Before.Release).OrderBy(Pack.ProjectKey)))
             throw new IOException("Your publishing folder changed after preparation. Preview again.");
         foreach (DeploymentAsset asset in plan.Assets)
         {

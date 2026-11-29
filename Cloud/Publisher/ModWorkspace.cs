@@ -34,7 +34,7 @@ internal static partial class ModWorkspace
             string stagingMods = Path.Combine(staging, "mods");
             EnsureDirectory(stagingMods);
             int copied = 0;
-            foreach (ModFile mod in published.Release.Mods)
+            foreach (ModFile mod in Pack.Files(published.Release))
             {
                 token.ThrowIfCancellationRequested();
                 string original = Path.Combine(source, "mods", mod.Name);
@@ -47,7 +47,7 @@ internal static partial class ModWorkspace
                 }
                 File.Copy(original, destination, overwrite: false);
                 if (!await MatchesAsync(destination, mod, token)) throw new IOException("A source mod changed during import. Retry the import.");
-                progress.Report($"Preparing the independent modpack · {++copied}/{published.Release.Mods.Count}");
+                progress.Report($"Preparing the independent modpack · {++copied}/{Pack.Files(published.Release).Count}");
             }
             using var installer = new PackInstaller(staging);
             await installer.ApplyAsync(published, new Progress<InstallProgress>(p => progress.Report(p.Message)), token);
@@ -56,7 +56,7 @@ internal static partial class ModWorkspace
             Directory.Delete(mods); // Empty only. Never remove the owner's existing files.
             Directory.Move(stagingMods, mods);
         }
-        SaveCatalog(root, new WorkspaceCatalog(1, published.Release.Neoforge, published.Release.Mods));
+        SaveCatalog(root, new WorkspaceCatalog(1, published.Release.Neoforge, Pack.Files(published.Release)));
     }
 
     internal static WorkspaceCatalog ReadCatalog(string root)
@@ -69,7 +69,7 @@ internal static partial class ModWorkspace
         if (catalog.Schema != 1 || !Pack.IsNeoForge(catalog.Neoforge)) throw new InvalidDataException("Unsupported modpack catalogue.");
         // History may contain several files for one project; validate each individual source record.
         foreach (ModFile file in catalog.Files)
-            Pack.Validate(new Release(2, "1.0.0", Pack.Minecraft, catalog.Neoforge, Pack.Server, "", [file]));
+            Pack.ValidateFile(file);
         return catalog;
     }
 
@@ -135,7 +135,8 @@ internal static partial class ModWorkspace
         if (unknown is not null)
             throw new InvalidDataException($"{unknown.Name} has no verified publication source. Import its Modrinth release, or restore its approved version.");
         var release = new Release(2, version, Pack.Minecraft, ReadCatalog(root).Neoforge, Pack.Server, notes,
-            inventory.Select(m => m.PublishedFile!).ToList());
+            inventory.Select(m => m.PublishedFile!).Where(m => m.Provider != "bommenkop").ToList())
+        { OwnedMods = inventory.Select(m => m.PublishedFile!).Where(m => m.Provider == "bommenkop").ToList() };
         Pack.Validate(release);
         return release;
     }
@@ -143,7 +144,7 @@ internal static partial class ModWorkspace
     internal static void Register(string root, ModFile mod)
     {
         WorkspaceCatalog catalog = ReadCatalog(root);
-        Pack.Validate(new Release(2, "1.0.0", Pack.Minecraft, catalog.Neoforge, Pack.Server, "", [mod]));
+        Pack.ValidateFile(mod);
         var files = catalog.Files.Where(f => f.Name != mod.Name || f.Sha256 != mod.Sha256).Append(mod).ToList();
         SaveCatalog(root, catalog with { Files = files });
     }

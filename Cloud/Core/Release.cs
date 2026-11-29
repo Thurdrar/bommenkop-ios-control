@@ -17,6 +17,8 @@ public sealed record Release(int Schema, string Version, string Minecraft, strin
 {
     public SignedLauncherRelease? Launcher { get; init; }
     public string? DeploymentId { get; init; }
+    // Kept separate so older launchers can read the manifest and offer their signed app upgrade first.
+    public List<ModFile> OwnedMods { get; init; } = [];
 }
 
 public sealed record PublishedRelease(long Id, Release Release);
@@ -40,26 +42,47 @@ public static partial class Pack
         if (release.Schema is not (1 or 2) || release.Minecraft != Minecraft || !IsNeoForge(release.Neoforge) || release.Server != Server)
             throw new InvalidDataException("The release targets a different Minecraft installation or server.");
         if (release.Version is null || !VersionPattern().IsMatch(release.Version)
-            || release.Notes is null || release.Notes.Length > 4000 || release.Mods is not { Count: > 0 and <= 500 })
+            || release.Notes is null || release.Notes.Length > 4000 || release.Mods is not { Count: > 0 and <= 500 }
+            || release.OwnedMods is null || release.OwnedMods.Count > 20 || release.Mods.Count + release.OwnedMods.Count > 500)
             throw new InvalidDataException("The release version, notes or mod list is invalid.");
 
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var projects = new HashSet<string>(StringComparer.Ordinal);
-        foreach (ModFile mod in release.Mods)
+        foreach (ModFile mod in Files(release))
         {
+            ValidateFile(mod);
             if (mod is null || mod.Name is null || !NamePattern().IsMatch(mod.Name) || !names.Add(mod.Name)
                 || mod.Sha256 is null || !DigestPattern().IsMatch(mod.Sha256) || mod.Size is <= 0 or > ModLimit
                 || (release.Schema == 1 && mod.Provider != "curseforge") || !projects.Add(ProjectKey(mod))
                 || !Uri.TryCreate(mod.Url, UriKind.Absolute, out Uri? url) || !IsDownloadUrl(url, mod))
                 throw new InvalidDataException($"Invalid or duplicate mod in the release: {mod?.Name ?? "unknown"}.");
         }
+        if (release.Mods.Any(m => m.Provider == "bommenkop") || release.OwnedMods.Any(m => m.Provider != "bommenkop"))
+            throw new InvalidDataException("First-party mods must use the separate Bommenkop mod channel.");
     }
 
-    public static string ProjectKey(ModFile mod) => mod.ProjectId > 0 ? "cf:" + mod.ProjectId
+    public static List<ModFile> Files(Release release) => [..release.Mods, ..release.OwnedMods];
+
+    public static void ValidateFile(ModFile mod)
+    {
+        if (mod is null || mod.Name is null || !NamePattern().IsMatch(mod.Name)
+            || mod.Sha256 is null || !DigestPattern().IsMatch(mod.Sha256) || mod.Size is <= 0 or > ModLimit
+            || !Uri.TryCreate(mod.Url, UriKind.Absolute, out Uri? uri) || !IsDownloadUrl(uri, mod))
+            throw new InvalidDataException("The mod has invalid integrity or source metadata.");
+    }
+
+    public static string ProjectKey(ModFile mod) => mod.Provider == "bommenkop" ? "bk:" + mod.SourceProject : mod.ProjectId > 0 ? "cf:" + mod.ProjectId
         : "mr:" + mod.SourceProject;
 
     public static bool IsDownloadUrl(Uri uri, ModFile mod)
     {
+        if (mod.Provider == "bommenkop")
+            return mod.ProjectId == 0 && mod.FileId == 0 && mod.SourceProject is not null && mod.SourceVersion is not null
+                && OwnedIdPattern().IsMatch(mod.SourceProject) && VersionPattern().IsMatch(mod.SourceVersion)
+                && mod.Sha256 is not null && DigestPattern().IsMatch(mod.Sha256)
+                && uri.Scheme == Uri.UriSchemeHttps && uri.IsDefaultPort && uri.UserInfo.Length == 0
+                && uri.Query.Length == 0 && uri.Fragment.Length == 0 && uri.IdnHost == "arcanoxis.com"
+                && Uri.UnescapeDataString(uri.AbsolutePath) == $"/bommenkop/mods/{mod.Sha256}/{mod.Name}";
         if (mod.Provider == "curseforge") return mod.ProjectId > 0 && mod.FileId > 0 && IsDownloadUrl(uri, mod.FileId, mod.Name);
         if (mod.Provider != "modrinth" || mod.ProjectId < 0 || mod.FileId != 0
             || mod.SourceProject is null || mod.SourceVersion is null
@@ -96,6 +119,9 @@ public static partial class Pack
 
     [GeneratedRegex(@"\A[a-zA-Z0-9]{8}\z", RegexOptions.CultureInvariant)]
     private static partial Regex SourceIdPattern();
+
+    [GeneratedRegex(@"\A[a-z][a-z0-9_]{1,63}\z", RegexOptions.CultureInvariant)]
+    private static partial Regex OwnedIdPattern();
 }
 
 public sealed class ReleaseClient : IDisposable

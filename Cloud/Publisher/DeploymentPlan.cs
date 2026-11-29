@@ -11,7 +11,7 @@ internal sealed record DeploymentPlan(string Id, string Workspace, string Folder
     Release After, List<DeploymentAsset> Assets, List<RemoteSwap> Server, bool WasRunning)
 {
     public string Description => string.Join("\n", Assets.Select(a => $"{a.Title}: {a.Old?.Name ?? "new dependency"} → {a.File.Name}"))
-        + $"\n\nPlayer release: {After.Version} · {After.Mods.Count} mods\nServer: {Server.Count} mod changes · "
+        + $"\n\nPlayer release: {After.Version} · {Pack.Files(After).Count} mods\nServer: {Server.Count} mod changes · "
         + (WasRunning ? "stops for the update, then restarts" : "stays offline");
 }
 
@@ -26,7 +26,7 @@ internal static class DeploymentPlanner
     {
         if (selections.Count is < 1 or > 20 || selections.Any(s => s.Download is null))
             throw new IOException("Select between one and twenty verified downloadable Modrinth updates.");
-        if (inventory.Any(m => m.PublishedFile is null) || !inventory.Select(m => m.PublishedFile!).OrderBy(Pack.ProjectKey).SequenceEqual(before.Release.Mods.OrderBy(Pack.ProjectKey)))
+        if (inventory.Any(m => m.PublishedFile is null) || !inventory.Select(m => m.PublishedFile!).OrderBy(Pack.ProjectKey).SequenceEqual(Pack.Files(before.Release).OrderBy(Pack.ProjectKey)))
             throw new IOException("Your publishing folder differs from the live pack. Publish or restore those changes before a combined update.");
         string state = await server.StateAsync(token);
         if (state is not ("offline" or "running")) throw new IOException("Wait until the server has finished starting or stopping, then retry.");
@@ -35,7 +35,7 @@ internal static class DeploymentPlanner
         using var service = new OnlineUpdates();
         var installed = rows.Where(r => r.InstalledProject is not null).GroupBy(r => r.InstalledProject!)
             .ToDictionary(g => g.Key, g => g.First());
-        foreach (LocalMod mod in inventory.Where(m => m.PublishedFile?.SourceProject is not null))
+        foreach (LocalMod mod in inventory.Where(m => m.PublishedFile?.Provider != "bommenkop" && m.PublishedFile?.SourceProject is not null))
             installed.TryAdd(mod.PublishedFile!.SourceProject!, new ModUpdate(mod, "Current", mod.Version, mod.Version, "Modrinth", "", null)
                 { InstalledProject = mod.PublishedFile.SourceProject, InstalledSourceVersion = mod.PublishedFile.SourceVersion });
         var queue = new Queue<(MrVersion Version, LocalMod? Old)>();

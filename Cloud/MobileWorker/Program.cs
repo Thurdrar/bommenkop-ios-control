@@ -97,7 +97,7 @@ internal static class Program
         try
         {
             Release existing = await ModWorkspace.ScanAsync(workspace, before.Release.Version, "", token);
-            ready = existing.Mods.OrderBy(Pack.ProjectKey).SequenceEqual(before.Release.Mods.OrderBy(Pack.ProjectKey));
+            ready = Pack.Files(existing).OrderBy(Pack.ProjectKey).SequenceEqual(Pack.Files(before.Release).OrderBy(Pack.ProjectKey));
         }
         catch (Exception error) when (error is IOException or InvalidDataException) { }
         if (!ready)

@@ -15,6 +15,12 @@ internal static class WorkerChecks
         { Provider = "modrinth", SourceProject = "AbCd1234", SourceVersion = "EfGh5678" };
         var release = new Release(2, "1.0.10", Pack.Minecraft, Pack.NeoForge, Pack.Server, "test", [file]);
         var before = new PublishedRelease(10, release);
+        var owned = new ModFile("bommenkop-astralith-2.0.0.jar",new string('c',64),100,
+            "https://arcanoxis.com/bommenkop/mods/"+new string('c',64)+"/bommenkop-astralith-2.0.0.jar",0,0)
+            {Provider="bommenkop",SourceProject="bommenkop_astralith",SourceVersion="2.0.0"};
+        var native = release with { OwnedMods=[owned] };
+        Pack.Validate(native);
+        Check(RoundTrip(native).OwnedMods.Single()==owned,"native updater preserves first-party client mods across future releases");
         Check(RoundTrip(before).Release.Mods.Single().Sha256 == file.Sha256, "native release contract retains integrity metadata");
         Check(RoundTrip(new PublishRequest(10, release)).PreviousId == 10, "native publication compares the previous release");
         var local = new LocalMod(file.Name, "Fixture", "1.0", "fixture", new string('a',40), file.Sha256, file.Size, null, null, file);
